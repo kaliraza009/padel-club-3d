@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Padel Club 3D</title>
+<style>
+:root{
+  --brand:#2f6bff;
+  --accent:#c6f432;
+  --hot:#ff3d8b;
+  --bg:#0a1020;
+  --panel:rgba(12,16,28,.92);
+  --text:#f2f5ff;
+  --muted:#93a0bd;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* HUD */
+.sb{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;background:var(--panel);border-radius:8px;min-width:250px;font-size:12px;font-weight:700;letter-spacing:.03em;z-index:5;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.sb .hd{display:flex;justify-content:space-between;color:#cfd6e6;font-size:10px;padding:7px 12px 5px;letter-spacing:.08em}
+.sb .hd span:last-child{display:flex;gap:22px;padding-right:4px}
+.sb .tr{display:flex;align-items:center;padding:7px 12px;border-top:1px solid rgba(255,255,255,.06);position:relative}
+.sb .tr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.sb .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;opacity:0}
+.sb .dot.on{opacity:1}
+.sb .nm{flex:1;text-transform:uppercase;font-size:11px}
+.sb .gm,.sb .pt{width:30px;text-align:center;font-size:13px}
+.sb .pt{color:var(--accent)}
+.topr{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;display:flex;gap:8px;z-index:6}
+.ib{width:42px;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:#fff;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.shot{position:absolute;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));background:var(--panel);border-left:3px solid var(--accent);padding:7px 14px 8px;min-width:130px;border-radius:4px;z-index:5;transition:opacity .2s}
+.shot small{display:block;font-size:9px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.shot b{font-size:15px;letter-spacing:.06em}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) skewX(-8deg) scale(.7);font-size:40px;font-weight:900;font-style:italic;letter-spacing:.02em;color:var(--accent);text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 30px rgba(0,0,0,.4);opacity:0;transition:all .16s;pointer-events:none;z-index:7;white-space:nowrap;text-align:center}
+.toast small{display:block;font-size:13px;font-style:normal;letter-spacing:.14em;color:#fff;margin-top:4px;font-weight:700}
+.toast.on{opacity:1;transform:translate(-50%,-50%) skewX(-8deg) scale(1)}
+.banner{position:absolute;top:calc(112px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--panel);font-size:10px;letter-spacing:.16em;font-weight:800;padding:6px 14px;border-radius:20px;color:var(--accent);opacity:0;transition:opacity .2s;z-index:5;white-space:nowrap}
+.banner.on{opacity:1}
+.ctrl{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.cb{flex:1;height:64px;border:none;border-radius:14px;font-weight:900;font-size:16px;letter-spacing:.1em;cursor:pointer;touch-action:none;font-style:italic}
+.cb.sw{flex:1.8;background:var(--accent);color:#0a1020}
+.cb.alt{background:#fff;color:#0a1020}
+.cb.alt.smash{background:var(--hot);color:#fff}
+.cb.press{transform:scale(.96);filter:brightness(.9)}
+.keys{position:absolute;bottom:calc(84px + env(safe-area-inset-bottom));left:12px;font-size:10px;color:var(--muted);z-index:4;letter-spacing:.04em}
+@media (pointer:fine){ .ctrl{max-width:460px;left:50%;transform:translateX(-50%)} }
+.hidden{display:none!important}
+
+/* Screens */
+.scr{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:linear-gradient(180deg,rgba(8,12,24,.55),rgba(8,12,24,.92) 60%)}
+.logo{font-size:11px;letter-spacing:.34em;color:var(--muted);font-weight:800}
+.ttl{font-size:clamp(44px,11vw,76px);font-weight:900;font-style:italic;line-height:.9;margin-top:10px;letter-spacing:-.01em}
+.ttl em{color:var(--accent);font-style:italic}
+.tag{margin-top:12px;font-size:13px;color:#cfd6e6;letter-spacing:.06em}
+.menu{display:flex;flex-direction:column;gap:10px;margin-top:28px;width:100%;max-width:300px}
+.mb{height:52px;border:none;border-radius:10px;font-weight:900;font-size:15px;letter-spacing:.1em;cursor:pointer;font-style:italic;color:#0a1020;background:var(--accent)}
+.mb.b{background:var(--brand);color:#fff}
+.mb.g{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);font-style:normal;font-weight:700;letter-spacing:.08em;font-size:13px}
+.foot{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));font-size:10px;color:var(--muted);letter-spacing:.1em}
+.card{background:rgba(14,19,34,.96);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px;width:100%;max-width:360px;text-align:left}
+.card h2{font-size:20px;font-style:italic;font-weight:900;letter-spacing:.04em;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid rgba(255,255,255,.07);font-size:14px}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:8px;padding:3px}
+.seg button{border:none;background:none;color:var(--muted);font-weight:700;font-size:12px;padding:7px 10px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#0a1020}
+.tip{display:flex;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.tip i{font-style:normal;font-size:22px;width:30px;text-align:center}
+.tip b{display:block;font-size:14px;margin-bottom:2px}
+.tip span{font-size:13px;color:var(--muted);line-height:1.4}
+.big{font-size:64px;font-weight:900;font-style:italic;letter-spacing:.02em}
+.stats{width:100%;max-width:320px;margin-top:12px}
+.stats div{display:flex;justify-content:space-between;background:rgba(255,255,255,.06);border-radius:8px;padding:10px 14px;margin-top:6px;font-size:14px}
+.stats b{color:var(--accent)}
+</style>
+<script type="importmap">{"imports":{"three":"./js/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="sb">
+      <div class="hd"><span id="clock">SET 1 · 00:00</span><span><span>S1</span><span>PTS</span></span></div>
+      <div class="tr" style="--c:var(--accent)"><span class="dot" id="d0"></span><span class="nm" id="n0">You / Partner</span><span class="gm" id="g0">0</span><span class="pt" id="p0">0</span></div>
+      <div class="tr" style="--c:var(--hot)"><span class="dot" id="d1"></span><span class="nm" id="n1">CPU</span><span class="gm" id="g1">0</span><span class="pt" id="p1">0</span></div>
+    </div>
+    <div class="topr">
+      <button class="ib" id="bMute" aria-label="Sound">🔊</button>
+      <button class="ib" id="bPause" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="shot" id="shot"><small id="shotS">SERVE</small><b id="shotB">READY</b></div>
+    <div class="keys" id="keys">SPACE swing · SHIFT lob / smash · P pause · M mute</div>
+    <div class="ctrl">
+      <button class="cb alt" id="bAlt">LOB</button>
+      <button class="cb sw" id="bSwing">SWING</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Main menu -->
+  <div class="scr" id="sMenu">
+    <div class="logo" id="clubName">YOUR CLUB</div>
+    <div class="ttl">PADEL<br><em>CLUB 3D</em></div>
+    <div class="tag">Real padel. Glass, mesh and golden point.</div>
+    <div class="menu">
+      <button class="mb" id="mPlay">QUICK MATCH</button>
+      <button class="mb b" id="mRally">RALLY CHALLENGE</button>
+      <button class="mb g" id="mHow">HOW TO PLAY</button>
+      <button class="mb g" id="mSet">SETTINGS</button>
+    </div>
+    <div class="foot">TAP TO SWING · NO DOWNLOAD · NO SIGN UP</div>
+  </div>
+
+  <!-- How to play -->
+  <div class="scr hidden" id="sHow">
+    <div class="card">
+      <h2>HOW TO PLAY</h2>
+      <div class="tip"><i>🎾</i><div><b>Underarm serve</b><span>Tap to bounce and strike below the waist. Land it in the diagonal box.</span></div></div>
+      <div class="tip"><i>⭕</i><div><b>Time your swing</b><span>You move on your own. Tap SWING when the ring under you turns green for a PERFECT shot.</span></div></div>
+      <div class="tip"><i>🪟</i><div><b>Use the glass</b><span>After the bounce, the ball can come off the glass and is still in play. The mesh kills it.</span></div></div>
+      <div class="tip"><i>⚡</i><div><b>Lob and smash</b><span>The second button lobs low balls and smashes high ones (Bandeja, Víbora, Remate).</span></div></div>
+      <div class="tip"><i>🤝</i><div><b>Doubles</b><span>Your partner covers the left. You take the right and anything you can reach.</span></div></div>
+      <button class="mb" style="width:100%;margin-top:10px" id="howBack">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="scr hidden" id="sSet">
+    <div class="card">
+      <h2>SETTINGS</h2>
+      <div class="row"><span>Difficulty</span><div class="seg" data-k="diff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
+      <div class="row"><span>Scoring</span><div class="seg" data-k="golden"><button data-v="1">Golden point</button><button data-v="0">Advantage</button></div></div>
+      <div class="row"><span>Match</span><div class="seg" data-k="games"><button data-v="1">1 game</button><button data-v="3">Best of 3</button></div></div>
+      <div class="row"><span>Sound</span><div class="seg" data-k="sound"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+      <div class="row"><span>Graphics</span><div class="seg" data-k="hq"><button data-v="1">High</button><button data-v="0">Fast</button></div></div>
+      <button class="mb" style="width:100%;margin-top:14px" id="setBack">DONE</button>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div class="scr hidden" id="sPause">
+    <div class="ttl" style="font-size:44px">PAUSED</div>
+    <div class="menu">
+      <button class="mb" id="pResume">RESUME</button>
+      <button class="mb g" id="pRestart">RESTART</button>
+      <button class="mb g" id="pMenu">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="scr hidden" id="sEnd">
+    <div class="logo">FULL TIME</div>
+    <div class="big" id="eScore">2 : 1</div>
+    <div class="ttl" style="font-size:30px" id="eTitle"><em>CHAMPIONS</em></div>
+    <div class="stats" id="eStats"></div>
+    <div class="menu" style="margin-top:18px">
+      <button class="mb" id="eAgain">PLAY AGAIN</button>
+      <button class="mb g" id="eShare">SHARE RESULT</button>
+      <button class="mb b" id="eCta">BOOK A COURT</button>
+      <button class="mb g" id="eMenu">MAIN MENU</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="./js/game.js"></script>
+</body>
+</html>
